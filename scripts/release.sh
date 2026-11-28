@@ -114,12 +114,19 @@ echo "    signaling: $EXPO_PUBLIC_SIGNAL_URL"
 echo "==> building"
 cd "$ROOT"
 extra=()
+# Metro caches inlined EXPO_PUBLIC_* values, so a new signaling URL needs a cold build.
+STAMP=.expo/abot-signal-url
+if [[ "$CLEAN" != true && "$(cat "$STAMP" 2>/dev/null)" != "$EXPO_PUBLIC_SIGNAL_URL" ]]; then
+  echo "==> signaling URL changed since the last build; clearing the bundler cache"
+  CLEAN=true
+fi
 if [[ "$CLEAN" == true ]]; then
   rm -rf .expo
   extra=(--clear)
 fi
 rm -rf dist
 npx expo export --platform web --output-dir dist ${extra[@]+"${extra[@]}"} </dev/null
+mkdir -p .expo && printf %s "$EXPO_PUBLIC_SIGNAL_URL" > "$STAMP"
 
 # Wrangler never uploads folders named node_modules, so fonts Expo exports to
 # assets/node_modules/... (the Ionicons font) would 404 and fall through to the
