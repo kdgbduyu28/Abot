@@ -1,0 +1,97 @@
+# Abot
+
+**Send files straight from your device. Nothing is uploaded.**
+
+Abot (from *iabot*, "to hand over") is a disposable peer-to-peer file transfer.
+Pick files, share the link or QR code, and the other person downloads them
+directly from your browser over WebRTC. When you close the page, the files are
+gone: there is no storage, no account and no upload.
+
+## How it works
+
+```
+ Sender browser ──WebSocket──┐            ┌──WebSocket── Receiver browser(s)
+                             ▼            ▼
+                      abot-signal Worker (Cloudflare)
+                      └─ Durable Object per room: relays sealed blobs only
+                      └─ /turn: short-lived relay credentials
+
+ Sender ◀════ RTCDataChannel (DTLS, direct or via TURN relay) ════▶ Receiver
+```
+
+- **Links keep the key out of every server.** A link looks like
+  `https://abot-ph.pages.dev/r#<room>.<key>`. Everything after `#` stays in the
+  browser, so neither the static host nor the Worker ever sees the key.
+- **Sealed signaling.** Connection setup (SDP offers, ICE candidates) is
+  encrypted with AES-256-GCM using a key derived from the link key. The Worker
+  can't read or forge it, so it can't swap the DTLS fingerprints, so the data
+  channel's built-in encryption is genuinely end-to-end.
+- **Optional PIN**, checked with an HMAC challenge so the PIN never crosses the
+  wire. Five wrong tries locks that receiver out.
+- **Reliable transfers.** 64 KiB chunks, buffer backpressure plus receiver
+  acknowledgements (so a slow disk can't flood memory), per-file SHA-256 check,
+  and resume from the next missing chunk after a dropped connection.
+- **Saves straight to disk** on Chrome/Edge (folder or file picker); other
+  browsers build the file in memory and warn above 500 MB.
+- **Up to 5 receivers at once**, each with their own connection and progress.
+- Detects Messenger/Facebook/Instagram in-app browsers and asks people to open
+  the link in a real browser.
+- English and Filipino, light and dark mode.
+
+## Project layout
+
+| Path | What |
+|---|---|
+| `src/protocol/` | Platform-neutral protocol: link format, sealing, PIN, frames, envelopes. Shared with the Worker and the future Android app. |
+| `src/transfer/` | Sender and receiver engines, signaling client, hashing. |
+| `src/platform/web.ts` | Browser adapters: file picking, saving, wake lock, in-app detection. |
+| `src/app/` | Screens: `/` sends, `/r` receives. |
+| `worker/` | `abot-signal` Cloudflare Worker + Durable Object (room logic in `room.ts`, testable without Cloudflare). |
+| `tests/` | Vitest tests. |
+| `docs/superpowers/specs/` | Design doc. |
+
+## Develop
+
+```bash
+npm install
+npm run worker:dev   # signaling Worker on http://localhost:8787
+npm run web          # app on http://localhost:8081
+```
+
+```bash
+npm test             # vitest
+npm run typecheck    # app; the Worker: npx tsc --noEmit -p worker
+```
+
+## Release
+
+```bash
+./scripts/release.sh
+```
+
+Deploys the `abot-signal` Worker, builds the site against the Worker's URL, and
+deploys it to Cloudflare Pages (`abot-ph`). `--no-deploy` builds only,
+`--skip-worker` reuses an existing Worker (set `EXPO_PUBLIC_SIGNAL_URL`).
+
+### TURN relay (optional)
+
+Some networks (mobile data behind carrier NAT, strict firewalls) block direct
+connections. To relay those through Cloudflare Realtime TURN:
+
+1. Create a TURN key in the Cloudflare dashboard (Realtime → TURN).
+2. `cd worker && npx wrangler secret put TURN_KEY_ID` and `... TURN_KEY_API_TOKEN`
+3. Set `TURN_ENABLED = "true"` in `worker/wrangler.toml` and redeploy.
+
+The first 1,000 GB a month are free, then $0.05/GB. Setting `TURN_ENABLED` back
+to `"false"` is the kill switch: transfers that need a relay then fail with a
+clear message instead of costing money.
+
+## Limits
+
+- The sender must keep the page open; phones pause background tabs.
+- Speed is capped by the sender's upload speed, shared across receivers.
+- Rooms last at most 24 hours.
+
+## License
+
+MIT

@@ -14,6 +14,12 @@ export default function Root({ children }: PropsWithChildren) {
         <meta name="referrer" content="no-referrer" />
         <meta property="og:site_name" content="Abot" />
         <meta property="og:type" content="website" />
+        <meta property="og:title" content="Abot — send files straight from your device" />
+        <meta property="og:description" content="Nothing is uploaded. Files go directly to the people you share the link with." />
+        <meta property="og:image" content="/og.png" />
+        <meta name="twitter:card" content="summary_large_image" />
+        <link rel="manifest" href="/manifest.json" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <ScrollViewStyleReset />
         <style dangerouslySetInnerHTML={{ __html: 'body{background:#F0FDFA}@media (prefers-color-scheme: dark){body{background:#0B1220}}' }} />
       </head>

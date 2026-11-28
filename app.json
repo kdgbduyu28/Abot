@@ -6,18 +6,43 @@
     "version": "0.1.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
-    "ios": { "supportsTablet": true, "bundleIdentifier": "com.abot.app" },
-    "android": { "package": "com.abot.app" },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.abot.app"
+    },
+    "android": {
+      "package": "com.abot.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0F766E",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      }
+    },
     "web": {
       "bundler": "metro",
       "output": "static",
-      "name": "Abot — send files straight from your device",
+      "name": "Abot \u2014 send files straight from your device",
       "shortName": "Abot",
       "themeColor": "#0F766E",
-      "backgroundColor": "#F0FDFA"
+      "backgroundColor": "#F0FDFA",
+      "favicon": "./assets/favicon.png"
     },
-    "plugins": ["expo-router"],
-    "experiments": { "typedRoutes": false },
-    "description": "Send files straight from your device. Nothing is uploaded."
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#0F766E"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    },
+    "description": "Send files straight from your device. Nothing is uploaded.",
+    "icon": "./assets/icon.png"
   }
 }

@@ -30,6 +30,8 @@ export default function ReceiveScreen() {
     const r = new Receiver(parts);
     holder.receiver = r;
     holder.hash = hash;
+    // Dev-only handle for testing drops and resume from the console.
+    if (__DEV__) (window as unknown as { __abotReceiver?: Receiver }).__abotReceiver = r;
     void r.start();
     setReceiver(r);
   }, []);

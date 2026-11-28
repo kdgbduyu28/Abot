@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14B8A6"/><stop offset="1" stop-color="#0F766E"/></linearGradient></defs><rect width="1200" height="630" fill="url(#g)"/>
+<g transform="translate(70 115) scale(0.39)">  <g fill="none" stroke="#fff" stroke-width="64" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M290 590 C 320 280, 704 280, 734 560"/>
+    <path d="M654 500 L 734 580 L 814 500"/>
+  </g>
+  <circle cx="290" cy="720" r="72" fill="#fff"/>
+  <circle cx="734" cy="720" r="72" fill="#fff" opacity=".85"/></g>
+<text x="500" y="285" font-family="Helvetica, Arial, sans-serif" font-size="120" font-weight="800" fill="#fff">Abot</text>
+<text x="504" y="370" font-family="Helvetica, Arial, sans-serif" font-size="40" fill="#fff" opacity=".92">Send files straight from your device.</text>
+<text x="504" y="425" font-family="Helvetica, Arial, sans-serif" font-size="40" fill="#fff" opacity=".92">Nothing is uploaded.</text></svg>

@@ -2,9 +2,10 @@
 #
 # Build Abot for the web and deploy it to Cloudflare Pages.
 #
-#   ./scripts/release.sh               # build + deploy to abot-ph.pages.dev (or the subdomain Cloudflare assigns)
+#   ./scripts/release.sh               # deploy the abot-signal Worker, then build + deploy the site to abot-ph.pages.dev
 #   ./scripts/release.sh --no-deploy   # build only
 #   ./scripts/release.sh --clean       # clear the bundler cache first
+#   ./scripts/release.sh --skip-worker # don't redeploy the abot-signal Worker (needs EXPO_PUBLIC_SIGNAL_URL)
 #   ./scripts/release.sh --apk         # Android: tag + push; GitHub builds the APK into Releases
 #   ./scripts/release.sh --apk=v1.2.0  # same, with an explicit version (default: app.json)
 #
@@ -26,14 +27,16 @@ DEPLOY=true
 CLEAN=false
 APK=false
 APK_TAG=
+WORKER=true
 
 for arg in "$@"; do
   case "$arg" in
     --no-deploy) DEPLOY=false ;;
     --clean)     CLEAN=true ;;
+    --skip-worker) WORKER=false ;;
     --apk)       APK=true ;;
     --apk=*)     APK=true; APK_TAG="${arg#--apk=}" ;;
-    -h|--help)   sed -n '3,14p' "$0"; exit 0 ;;
+    -h|--help)   sed -n '3,15p' "$0"; exit 0 ;;
     *) echo "release.sh: unknown option '$arg'" >&2; exit 2 ;;
   esac
 done
@@ -89,6 +92,25 @@ if [[ "$DEPLOY" == true ]]; then
   grep -i "you are logged in" <<<"$whoami_out" | sed 's/^/    /' || true
 fi
 
+# The site needs the signaling Worker's URL baked in at build time.
+if [[ -z "${EXPO_PUBLIC_SIGNAL_URL:-}" ]]; then
+  if [[ "$DEPLOY" == true && "$WORKER" == true ]]; then
+    echo "==> deploying the abot-signal Worker"
+    worker_out="$(cd "$ROOT/worker" && "${WRANGLER[@]}" deploy </dev/null 2>&1)" || { echo "$worker_out" >&2; exit 1; }
+    echo "$worker_out" | tail -5 | sed 's/^/    /'
+    EXPO_PUBLIC_SIGNAL_URL="$(grep -oE 'https://abot-signal\.[A-Za-z0-9-]+\.workers\.dev' <<<"$worker_out" | head -1)"
+    [[ -n "$EXPO_PUBLIC_SIGNAL_URL" ]] || { echo "release.sh: couldn't find the Worker URL in wrangler's output; set EXPO_PUBLIC_SIGNAL_URL" >&2; exit 1; }
+  elif [[ "$DEPLOY" == true ]]; then
+    echo "release.sh: --skip-worker needs EXPO_PUBLIC_SIGNAL_URL=https://abot-signal.<you>.workers.dev" >&2
+    exit 1
+  else
+    EXPO_PUBLIC_SIGNAL_URL=http://localhost:8787
+    echo "==> no EXPO_PUBLIC_SIGNAL_URL; building against the local Worker ($EXPO_PUBLIC_SIGNAL_URL)"
+  fi
+fi
+export EXPO_PUBLIC_SIGNAL_URL
+echo "    signaling: $EXPO_PUBLIC_SIGNAL_URL"
+
 echo "==> building"
 cd "$ROOT"
 extra=()
@@ -131,6 +153,9 @@ echo "==> deploying to Cloudflare Pages project ${PROJECT}"
 domain="$("${WRANGLER[@]}" pages project list </dev/null 2>/dev/null | awk -F'│' -v p="$PROJECT" '{gsub(/ /,"",$2)} $2==p {gsub(/ /,"",$3); print $3}')"
 echo ""
 echo "Live: https://${domain:-${PROJECT}.pages.dev}"
+if [[ -n "$domain" && "$domain" != "${PROJECT}.pages.dev" ]]; then
+  echo "NOTE: add https://$domain to ALLOWED_ORIGINS in worker/wrangler.toml and redeploy, or sockets will be refused."
+fi
 
 # Only reached when the deploy succeeded (set -e stops on any failure above).
 rm -rf "$ROOT/dist"
