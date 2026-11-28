@@ -21,3 +21,35 @@ export const background = {
     native?.stop();
   },
 };
+
+/** A file another app shared to Abot through the Android share sheet. */
+export type SharedFile = { uri: string; name: string; size: number; type: string };
+
+type ShareNative = {
+  takeSharedFiles(): SharedFile[];
+  read(uri: string, offset: number, length: number): Promise<Uint8Array>;
+  release(uri: string): void;
+  addListener(event: 'onShare', cb: (e: { files: SharedFile[] }) => void): { remove(): void };
+};
+
+const shareNative = requireOptionalNativeModule<ShareNative>('AbotShare');
+
+export const share = {
+  available: !!shareNative,
+  /** Files from the share that launched the app (once). */
+  take(): SharedFile[] {
+    return shareNative?.takeSharedFiles() ?? [];
+  },
+  /** Shares that arrive while the app is already open. */
+  listen(cb: (files: SharedFile[]) => void): () => void {
+    const sub = shareNative?.addListener('onShare', (e) => cb(e.files));
+    return () => sub?.remove();
+  },
+  read(uri: string, offset: number, length: number): Promise<Uint8Array> {
+    if (!shareNative) return Promise.reject(new Error('Share module unavailable'));
+    return shareNative.read(uri, offset, length);
+  },
+  release(uri: string): void {
+    shareNative?.release(uri);
+  },
+};

@@ -1,6 +1,11 @@
 {
-  "platforms": ["android"],
+  "platforms": [
+    "android"
+  ],
   "android": {
-    "modules": ["expo.modules.abotnative.AbotBackgroundModule"]
+    "modules": [
+      "expo.modules.abotnative.AbotBackgroundModule",
+      "expo.modules.abotnative.AbotShareModule"
+    ]
   }
 }

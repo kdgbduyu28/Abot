@@ -194,3 +194,16 @@ describe('formatBytes', () => {
     expect(formatBytes(12 * 1024 * 1024)).toBe('12.0 MB');
   });
 });
+
+describe('shared files queue', () => {
+  it('hands pending share-sheet files over once', async () => {
+    const { useShared } = await import('../src/store/shared');
+    const f = { name: 'a.jpg', size: 3, type: 'image/jpeg', lastModified: 0, slice: async () => new Uint8Array() };
+    useShared.getState().add([]);
+    expect(useShared.getState().pending).toHaveLength(0);
+    useShared.getState().add([f]);
+    useShared.getState().add([f]);
+    expect(useShared.getState().take()).toHaveLength(2);
+    expect(useShared.getState().take()).toHaveLength(0);
+  });
+});

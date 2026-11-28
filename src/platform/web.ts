@@ -243,3 +243,12 @@ export function filesFromDrop(e: unknown): SourceFile[] {
 
 // No Android `intent://` hop to Chrome: an intent URL can't carry the page's
 // #fragment, and the room key lives there. The banner offers "Copy link" instead.
+
+/** Android share-sheet files; the web has no share target. */
+export function takeSharedFiles(): SourceFile[] {
+  return [];
+}
+
+export function onSharedFiles(_cb: (files: SourceFile[]) => void): () => void {
+  return () => undefined;
+}

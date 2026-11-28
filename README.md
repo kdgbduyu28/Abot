@@ -97,6 +97,8 @@ On Android:
   progress and holds CPU and Wi-Fi locks. It never touches file data.
 - Files are picked and saved with the system pickers; saves go straight to the
   folder you choose.
+- Abot shows up in the Android share menu: share photos or files from any app
+  and they open on the send screen, ready to share.
 - Share links (`abot-ph.pages.dev/r#…`) open in the app; receivers without the
   app just use the website.
 - Camera and microphone permissions are removed.

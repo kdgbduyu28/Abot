@@ -6,6 +6,7 @@ import { t } from '../i18n';
 import { formatBytes, formatSpeed, percent } from '../lib/format';
 import { copyText, endTransferNotice, filesFromDrop, guardUnload, isWeb, keepAwake, pickFiles, siteOrigin, transferNotice } from '../platform';
 import { isValidPin } from '../protocol/pin';
+import { useShared } from '../store/shared';
 import { Sender, type PeerStatus, type SenderView } from '../transfer/sender';
 import type { SourceFile } from '../transfer/types';
 import { C } from '../theme';
@@ -35,6 +36,14 @@ function Pick({ onStart }: { onStart: (s: Sender) => void }) {
   const [usePin, setUsePin] = useState(false);
   const total = files.reduce((n, f) => n + f.size, 0);
   const pinOk = !usePin || isValidPin(pin);
+
+  // Files shared from another app (Android share sheet) join the list.
+  const sharedCount = useShared((x) => x.pending.length);
+  useEffect(() => {
+    if (!sharedCount) return;
+    const shared = useShared.getState().take();
+    setFiles((f) => [...f, ...shared]);
+  }, [sharedCount]);
 
   // Drag and drop anywhere on the page (web).
   useEffect(() => {

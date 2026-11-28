@@ -7,7 +7,7 @@ import { Directory, File, type FileHandle } from 'expo-file-system';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as Linking from 'expo-linking';
 import { PermissionsAndroid, Platform } from 'react-native';
-import { background } from '../../modules/abot-native';
+import { background, share, type SharedFile } from '../../modules/abot-native';
 import { safeFileName, type FileMeta } from '../protocol/frames';
 import type { FileWriter, Saver, SourceFile } from '../transfer/types';
 
@@ -175,4 +175,25 @@ export async function linkFragment(): Promise<string> {
   const url = await Linking.getInitialURL();
   const i = url?.indexOf('#') ?? -1;
   return url && i >= 0 ? url.slice(i) : '';
+}
+
+/** A file shared from another app, read by byte range through the native module. */
+function fromShared(f: SharedFile): SourceFile {
+  return {
+    name: f.name,
+    size: f.size,
+    type: f.type,
+    lastModified: Date.now(),
+    slice: (a, b) => share.read(f.uri, a, b - a),
+  };
+}
+
+/** Files shared to Abot from another app's share sheet when it launched (once). */
+export function takeSharedFiles(): SourceFile[] {
+  return share.take().map(fromShared);
+}
+
+/** Files shared to Abot while it's already running. */
+export function onSharedFiles(cb: (files: SourceFile[]) => void): () => void {
+  return share.listen((files) => cb(files.map(fromShared)));
 }
