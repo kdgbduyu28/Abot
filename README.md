@@ -65,6 +65,14 @@ npm run typecheck    # app; the Worker: npx tsc --noEmit -p worker
 
 ## Release
 
+Pushing to `main` deploys automatically (`.github/workflows/deploy.yml`): checks,
+then the Worker and the site, then an Android APK on a GitHub Release whenever
+`app.json`'s `version` has no release yet. Bump the version to ship a new APK.
+It needs a `CLOUDFLARE_API_TOKEN` secret (Workers Scripts: Edit, Cloudflare
+Pages: Edit) plus `CLOUDFLARE_ACCOUNT_ID` and `SIGNAL_URL` variables.
+
+To deploy from your machine instead:
+
 ```bash
 ./scripts/release.sh
 ```
@@ -88,8 +96,8 @@ clear message instead of costing money.
 
 ## Android app
 
-The same codebase builds an Android app (`.github/workflows/android-release.yml`
-builds the APK on a `v*` tag; set the `SIGNAL_URL` repository variable first).
+The same codebase builds an Android app (`.github/workflows/android-release.yml`,
+run by the deploy workflow for each new `app.json` version, or on a `v*` tag).
 On Android:
 
 - Sending and receiving keep running with the screen off: a foreground service

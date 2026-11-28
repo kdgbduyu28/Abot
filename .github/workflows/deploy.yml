@@ -1,0 +1,86 @@
+name: Deploy
+
+# Every push to main: run the checks, deploy the abot-signal Worker and the site
+# (abot-ph.pages.dev) with scripts/release.sh, then build an Android APK if app.json's
+# version has no GitHub Release yet. To ship a new APK, bump "version" in app.json.
+#
+# Needs, in Settings → Secrets and variables → Actions:
+#   secret   CLOUDFLARE_API_TOKEN   token with Workers Scripts: Edit and Cloudflare Pages: Edit
+#   variable CLOUDFLARE_ACCOUNT_ID
+#   variable SIGNAL_URL             the Worker URL, baked into the APK
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - 'design/**'
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits rather than racing the older one.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    uses: ./.github/workflows/ci.yml
+
+  web:
+    name: Deploy Worker and site
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Check Cloudflare settings
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Set the CLOUDFLARE_API_TOKEN secret and CLOUDFLARE_ACCOUNT_ID variable"
+            exit 1
+          fi
+      # Deploys the Worker first and builds the site against the URL it reports.
+      - name: Deploy
+        run: ./scripts/release.sh
+
+  android-version:
+    name: Is there a new app version?
+    needs: web
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v$(node -p 'require("./app.json").expo.version')"
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::notice::$tag is already released; bump the version in app.json to ship a new APK"
+          else
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            echo "::notice::Building the $tag APK"
+          fi
+
+  android:
+    name: Android APK
+    needs: android-version
+    if: needs.android-version.outputs.tag != ''
+    permissions:
+      contents: write
+    uses: ./.github/workflows/android-release.yml
+    with:
+      tag: ${{ needs.android-version.outputs.tag }}
+    secrets: inherit

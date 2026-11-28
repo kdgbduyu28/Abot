@@ -1,7 +1,9 @@
 name: Android release
 
-# Push a version tag (./scripts/release.sh --apk, or `git tag v1.2.0 && git push origin v1.2.0`)
-# to build the APK and attach it to a GitHub Release you can download straight to a phone.
+# deploy.yml calls this after each push to main whose app.json version has no release yet,
+# so bumping the version is how you ship a new APK. Pushing a version tag yourself
+# (./scripts/release.sh --apk) also builds one. Either way the APK lands on a GitHub
+# Release you can download straight to a phone.
 # "Run workflow" on the Actions tab builds one without a release (download it from the run).
 # Free: GitHub Actions minutes are unlimited for public repositories.
 #
@@ -20,17 +22,25 @@ on:
   push:
     tags: ['v*']
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      tag:
+        description: Release tag to create, e.g. v0.1.0
+        type: string
+        required: true
 
 permissions:
   contents: write
 
 concurrency:
-  group: android-release-${{ github.ref }}
+  group: android-release-${{ inputs.tag || github.ref }}
   cancel-in-progress: false
 
 env:
   NAME: Abot
   EXPO_PUBLIC_SIGNAL_URL: ${{ vars.SIGNAL_URL }}
+  # The release tag: given by deploy.yml, or the pushed tag; empty for a manual test build.
+  TAG: ${{ inputs.tag || (github.ref_type == 'tag' && github.ref_name) || '' }}
 
 jobs:
   apk:
@@ -68,8 +78,8 @@ jobs:
       # Android accepts each release as an update.
       - name: Version from tag
         run: |
-          if [[ "$GITHUB_REF_TYPE" == tag ]]; then
-            version="${GITHUB_REF_NAME#v}"
+          if [[ -n "$TAG" ]]; then
+            version="${TAG#v}"
           else
             version="$(node -p 'require("./app.json").expo.version')-dev.${GITHUB_RUN_NUMBER}"
           fi
@@ -119,7 +129,7 @@ jobs:
           path: ${{ env.APK }}
 
       - name: Write release notes
-        if: github.ref_type == 'tag'
+        if: env.TAG != ''
         run: |
           file="$(basename "$APK")"
           {
@@ -133,13 +143,13 @@ jobs:
 
       # The gh CLI is preinstalled on GitHub's runners; GITHUB_TOKEN is enough to publish.
       - name: Publish GitHub Release
-        if: github.ref_type == 'tag'
+        if: env.TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" "$APK" --clobber
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$APK" --clobber
           else
-            gh release create "$GITHUB_REF_NAME" "$APK" --title "$NAME $VERSION" \
+            gh release create "$TAG" "$APK" --target "$GITHUB_SHA" --title "$NAME $VERSION" \
               --notes-file "$RUNNER_TEMP/release-notes.md" --generate-notes
           fi
