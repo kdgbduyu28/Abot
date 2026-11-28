@@ -51,8 +51,11 @@ jobs:
             exit 1
           fi
       # Deploys the Worker first and builds the site against the URL it reports.
+      # A pasted token often carries a trailing newline, which Cloudflare rejects.
       - name: Deploy
-        run: ./scripts/release.sh
+        run: |
+          export CLOUDFLARE_API_TOKEN="$(printf %s "$CLOUDFLARE_API_TOKEN" | tr -d '[:space:]')"
+          ./scripts/release.sh
 
   android-version:
     name: Is there a new app version?
