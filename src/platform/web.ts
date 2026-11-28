@@ -180,6 +180,11 @@ export function keepAwake(): () => void {
   };
 }
 
+/** Android-only foreground service; browsers rely on the wake lock and the open tab. */
+export function transferNotice(_title: string, _text: string, _progress = -1): void {}
+
+export function endTransferNotice(): void {}
+
 /** Ask the browser to confirm before closing the tab while `busy()` is true. */
 export function guardUnload(busy: () => boolean): () => void {
   if (!isWeb) return () => undefined;

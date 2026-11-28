@@ -6,6 +6,8 @@ import * as Clipboard from 'expo-clipboard';
 import { Directory, File, type FileHandle } from 'expo-file-system';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as Linking from 'expo-linking';
+import { PermissionsAndroid, Platform } from 'react-native';
+import { background } from '../../modules/abot-background';
 import { safeFileName, type FileMeta } from '../protocol/frames';
 import type { FileWriter, Saver, SourceFile } from '../transfer/types';
 
@@ -102,6 +104,26 @@ export async function chooseSaver(_files: FileMeta[]): Promise<Saver | null> {
     mode: 'disk',
     open: async (meta) => handleWriter(dir.createFile(safeFileName(meta.name), meta.type || 'application/octet-stream')),
   };
+}
+
+let askedNotifications = false;
+
+/**
+ * Show (or update) the ongoing transfer notification. On Android this runs a
+ * foreground service so sending continues with the screen off. Call it first
+ * while the app is on screen: Android 12+ won't start the service from the background.
+ */
+export function transferNotice(title: string, text: string, progress = -1): void {
+  if (!askedNotifications && Platform.OS === 'android' && Number(Platform.Version) >= 33) {
+    askedNotifications = true;
+    // Without this the service still runs; the notification is just hidden.
+    void PermissionsAndroid.request(PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS).catch(() => undefined);
+  }
+  background.update(title, text, progress);
+}
+
+export function endTransferNotice(): void {
+  background.stop();
 }
 
 const KEEP_AWAKE_TAG = 'abot-sending';

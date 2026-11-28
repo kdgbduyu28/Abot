@@ -4,7 +4,7 @@ import { ScrollView, Text, TextInput, View } from 'react-native';
 import { Button, Card, Header, Notice, Page, Progress, s } from '../components/ui';
 import { t } from '../i18n';
 import { formatBytes, formatEta, formatSpeed, percent } from '../lib/format';
-import { chooseSaver, copyText, detectInApp, isAndroid, linkFragment, needsMemoryWarning, onLinkFragment, saveMode, userAgent, type InApp } from '../platform';
+import { chooseSaver, copyText, detectInApp, endTransferNotice, isAndroid, linkFragment, needsMemoryWarning, onLinkFragment, saveMode, transferNotice, userAgent, type InApp } from '../platform';
 import { parseFragment } from '../protocol/link';
 import { isValidPin } from '../protocol/pin';
 import { Receiver, type FileState, type ReceiverProblem, type ReceiverView } from '../transfer/receiver';
@@ -93,6 +93,23 @@ function Receiving({ receiver }: { receiver: Receiver }) {
   const v: ReceiverView = useSyncExternalStore(receiver.subscribe, receiver.getSnapshot, receiver.getSnapshot);
   const [pin, setPin] = useState('');
   const mode = saveMode(v.files.length);
+  const active = v.phase === 'downloading' || v.phase === 'reconnecting';
+  const pct = percent(v.bytes, v.total);
+  const eta = formatEta(v.total - v.bytes, v.speed);
+
+  // Android: keep downloading with the screen off.
+  useEffect(() => {
+    if (!active) {
+      endTransferNotice();
+      return;
+    }
+    transferNotice(
+      t('Receiving {n} files', { n: v.files.length }),
+      v.phase === 'reconnecting' ? t('Reconnecting…') : eta ? `${pct}% · ${t('{eta} left', { eta })}` : `${pct}%`,
+      pct,
+    );
+  }, [active, pct, eta, v.phase, v.files.length]);
+  useEffect(() => () => endTransferNotice(), []);
 
   if (v.phase === 'ended') {
     return (
@@ -127,8 +144,7 @@ function Receiving({ receiver }: { receiver: Receiver }) {
     );
   }
 
-  const downloading = v.phase === 'downloading' || v.phase === 'reconnecting';
-  const eta = formatEta(v.total - v.bytes, v.speed);
+  const downloading = active;
   const failed = v.fileStates.some((x) => x === 'failed');
 
   return (

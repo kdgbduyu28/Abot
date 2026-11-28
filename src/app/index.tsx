@@ -4,7 +4,7 @@ import { Button, Card, Header, Notice, Page, Progress, s } from '../components/u
 import { QR } from '../components/QR';
 import { t } from '../i18n';
 import { formatBytes, formatSpeed, percent } from '../lib/format';
-import { copyText, filesFromDrop, guardUnload, isWeb, keepAwake, pickFiles, siteOrigin } from '../platform';
+import { copyText, endTransferNotice, filesFromDrop, guardUnload, isWeb, keepAwake, pickFiles, siteOrigin, transferNotice } from '../platform';
 import { isValidPin } from '../protocol/pin';
 import { Sender, type PeerStatus, type SenderView } from '../transfer/sender';
 import type { SourceFile } from '../transfer/types';
@@ -124,6 +124,26 @@ function Sharing({ sender, onDone }: { sender: Sender; onDone: () => void }) {
       unguard();
     };
   }, [live, sender]);
+
+  // Android: keep sharing alive with the screen off, with progress in the notification.
+  const downloading = v.peers.filter((p) => p.status === 'sending' || p.status === 'reconnecting');
+  const pct = downloading.length
+    ? Math.floor(downloading.reduce((n, p) => n + percent(p.bytes, v.totalBytes), 0) / downloading.length)
+    : -1;
+  useEffect(() => {
+    if (!live) {
+      endTransferNotice();
+      return;
+    }
+    transferNotice(
+      t('Sharing {files}', { files: v.files.length === 1 ? v.files[0].name : t('{n} files', { n: v.files.length }) }),
+      downloading.length
+        ? t('{n} downloading · {p}%', { n: downloading.length, p: pct })
+        : t('Waiting for someone to open the link…'),
+      pct,
+    );
+  }, [live, downloading.length, pct, v.files]);
+  useEffect(() => () => endTransferNotice(), []);
 
   const copy = async () => {
     if (!v.link) return;

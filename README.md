@@ -86,9 +86,26 @@ The first 1,000 GB a month are free, then $0.05/GB. Setting `TURN_ENABLED` back
 to `"false"` is the kill switch: transfers that need a relay then fail with a
 clear message instead of costing money.
 
+## Android app
+
+The same codebase builds an Android app (`.github/workflows/android-release.yml`
+builds the APK on a `v*` tag; set the `SIGNAL_URL` repository variable first).
+On Android:
+
+- Sending and receiving keep running with the screen off: a foreground service
+  (`modules/abot-background`, Kotlin) shows an ongoing notification with
+  progress and holds CPU and Wi-Fi locks. It never touches file data.
+- Files are picked and saved with the system pickers; saves go straight to the
+  folder you choose.
+- Share links (`abot-ph.pages.dev/r#…`) open in the app; receivers without the
+  app just use the website.
+- Camera and microphone permissions are removed.
+
 ## Limits
 
-- The sender must keep the page open; phones pause background tabs.
+- On the web the sender must keep the page open; phones pause background tabs
+  (the Android app doesn't have this problem).
+- Android 15 limits background data transfers to 6 hours a day.
 - Speed is capped by the sender's upload speed, shared across receivers.
 - Rooms last at most 24 hours.
 
