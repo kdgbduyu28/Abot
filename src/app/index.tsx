@@ -1,0 +1,198 @@
+import { useEffect, useState, useSyncExternalStore } from 'react';
+import { Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { Button, Card, Header, Notice, Page, Progress, s } from '../components/ui';
+import { QR } from '../components/QR';
+import { t } from '../i18n';
+import { formatBytes, formatSpeed, percent } from '../lib/format';
+import { fromFile, guardUnload, isWeb, keepAwake, pickFiles } from '../platform/web';
+import { isValidPin } from '../protocol/pin';
+import { Sender, type PeerStatus, type SenderView } from '../transfer/sender';
+import { C } from '../theme';
+
+/** Kept outside React so theme/language switches (which remount the tree) don't drop a live share. */
+const holder: { sender: Sender | null } = { sender: null };
+
+export default function SendScreen() {
+  const [sender, setSender] = useState<Sender | null>(holder.sender);
+  const use = (x: Sender | null) => {
+    holder.sender = x;
+    setSender(x);
+  };
+  return (
+    <ScrollView style={{ flex: 1 }}>
+      <Page>
+        <Header />
+        {sender ? <Sharing sender={sender} onDone={() => use(null)} /> : <Pick onStart={use} />}
+      </Page>
+    </ScrollView>
+  );
+}
+
+function Pick({ onStart }: { onStart: (s: Sender) => void }) {
+  const [files, setFiles] = useState<File[]>([]);
+  const [pin, setPin] = useState('');
+  const [usePin, setUsePin] = useState(false);
+  const total = files.reduce((n, f) => n + f.size, 0);
+  const pinOk = !usePin || isValidPin(pin);
+
+  // Drag and drop anywhere on the page (web).
+  useEffect(() => {
+    if (!isWeb) return;
+    const over = (e: DragEvent) => e.preventDefault();
+    const drop = (e: DragEvent) => {
+      e.preventDefault();
+      const dropped = Array.from(e.dataTransfer?.files ?? []);
+      if (dropped.length) setFiles((f) => [...f, ...dropped]);
+    };
+    document.addEventListener('dragover', over);
+    document.addEventListener('drop', drop);
+    return () => {
+      document.removeEventListener('dragover', over);
+      document.removeEventListener('drop', drop);
+    };
+  }, []);
+
+  const start = () => {
+    const sender = new Sender(files.map(fromFile), usePin ? pin : null, window.location.origin);
+    void sender.start();
+    onStart(sender);
+  };
+
+  return (
+    <>
+      <View style={{ gap: 6, paddingVertical: 8 }}>
+        <Text style={s.h1}>{t('Send files straight from your device.')}</Text>
+        <Text style={s.muted}>{t('Nothing is uploaded. Files go directly to the people you share the link with, and disappear when you close this page.')}</Text>
+      </View>
+      <Card>
+        <Button label={files.length ? t('Add more files') : t('Choose files')} kind={files.length ? 'secondary' : 'primary'} onPress={() => void pickFiles().then((f) => f.length && setFiles((x) => [...x, ...f]))} />
+        {isWeb && !files.length && <Text style={[s.muted, { textAlign: 'center' }]}>{t('or drop files anywhere on this page')}</Text>}
+        {files.map((f, i) => (
+          <View key={`${f.name}-${i}`} style={s.fileRow}>
+            <Text style={[s.body, { flex: 1 }]} numberOfLines={1}>
+              {f.name}
+            </Text>
+            <Text style={s.muted}>{formatBytes(f.size)}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={t('Remove {name}', { name: f.name })} onPress={() => setFiles((x) => x.filter((_, j) => j !== i))}>
+              <Text style={[s.muted, { color: C.bad }]}>✕</Text>
+            </Pressable>
+          </View>
+        ))}
+        {files.length > 0 && <Text style={s.muted}>{t('{n} files · {size}', { n: files.length, size: formatBytes(total) })}</Text>}
+      </Card>
+      {files.length > 0 && (
+        <Card>
+          <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: usePin }} onPress={() => setUsePin((v) => !v)} style={s.row}>
+            <Text style={s.body}>{usePin ? '☑' : '☐'} {t('Ask for a PIN')}</Text>
+          </Pressable>
+          {usePin && (
+            <>
+              <TextInput style={s.input} value={pin} onChangeText={(v) => setPin(v.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" placeholder="4–6" placeholderTextColor={C.faint} accessibilityLabel={t('PIN')} />
+              <Text style={s.muted}>{t('Tell the PIN to the receiver separately, for example by voice.')}</Text>
+            </>
+          )}
+          <Button label={t('Start sharing')} onPress={start} disabled={!pinOk} />
+        </Card>
+      )}
+    </>
+  );
+}
+
+const STATUS: Record<PeerStatus, string> = {
+  connecting: 'Connecting…',
+  pin: 'Entering PIN',
+  ready: 'Ready',
+  sending: 'Downloading',
+  done: 'Done',
+  reconnecting: 'Reconnecting…',
+  gone: 'Left',
+  locked: 'Blocked (wrong PIN)',
+};
+
+function Sharing({ sender, onDone }: { sender: Sender; onDone: () => void }) {
+  const v: SenderView = useSyncExternalStore(sender.subscribe, sender.getSnapshot, sender.getSnapshot);
+  const [copied, setCopied] = useState(false);
+  const live = v.phase === 'starting' || v.phase === 'sharing';
+
+  useEffect(() => {
+    if (!live) return;
+    const release = keepAwake();
+    const unguard = guardUnload(() => sender.busy());
+    return () => {
+      release();
+      unguard();
+    };
+  }, [live, sender]);
+
+  const copy = async () => {
+    if (!v.link) return;
+    await navigator.clipboard?.writeText(v.link).catch(() => undefined);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+  const share = () => {
+    if (!v.link) return;
+    const nav = isWeb ? (navigator as Navigator & { share?: (d: ShareData) => Promise<void> }) : null;
+    if (nav?.share) void nav.share({ title: 'Abot', url: v.link }).catch(() => undefined);
+    else void Share.share({ message: v.link });
+  };
+
+  if (!live) {
+    return (
+      <Card>
+        <Text style={s.h2}>{t('Sharing stopped')}</Text>
+        <Text style={s.muted}>{v.stoppedReason === 'expired' ? t('Links last at most 24 hours.') : t('The link no longer works.')}</Text>
+        <Button label={t('Send more files')} onPress={onDone} />
+      </Card>
+    );
+  }
+
+  return (
+    <>
+      <Notice tone="warn">{t('Keep this page open. Files send from this device, so closing it or locking your phone stops the transfer.')}</Notice>
+      <Card style={{ alignItems: 'center' }}>
+        {v.link ? <QR value={v.link} fg={C.text} bg={C.card} /> : null}
+        <Text style={[s.mono, { textAlign: 'center' }]} selectable numberOfLines={2}>
+          {v.link}
+        </Text>
+        <View style={s.row}>
+          <Button label={copied ? t('Copied') : t('Copy link')} kind="secondary" onPress={() => void copy()} />
+          <Button label={t('Share')} kind="secondary" onPress={share} />
+        </View>
+        {v.signal !== 'open' && <Text style={s.muted}>{t('Connecting to the link service…')}</Text>}
+        {v.pin && <Text style={s.muted}>{t('Receivers need your PIN.')}</Text>}
+      </Card>
+      <Card>
+        <Text style={s.h2}>{t('{n} files · {size}', { n: v.files.length, size: formatBytes(v.totalBytes) })}</Text>
+        {v.peers.length === 0 && <Text style={s.muted}>{t('Waiting for someone to open the link…')}</Text>}
+        {v.peers.map((p) => (
+          <View key={p.clientId} style={{ gap: 6 }}>
+            <View style={s.fileRow}>
+              <Text style={s.body}>
+                {t('Receiver {n}', { n: p.label })} — {t(STATUS[p.status])}
+              </Text>
+              {p.via && <Text style={s.muted}>{p.via === 'relay' ? t('Via relay') : t('Direct')}</Text>}
+            </View>
+            {(p.status === 'sending' || p.status === 'reconnecting' || p.status === 'done') && (
+              <>
+                <Progress value={percent(p.bytes, v.totalBytes)} />
+                <Text style={s.muted}>
+                  {percent(p.bytes, v.totalBytes)}% · {formatSpeed(p.speed)}
+                </Text>
+              </>
+            )}
+          </View>
+        ))}
+        {v.full && <Text style={s.muted}>{t('Up to 5 people can download at once. Others are waiting.')}</Text>}
+      </Card>
+      <Button
+        label={t('Stop sharing')}
+        kind="danger"
+        onPress={() => {
+          sender.stop();
+          onDone();
+        }}
+      />
+    </>
+  );
+}
