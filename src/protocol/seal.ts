@@ -14,7 +14,7 @@ export type SignalPayload =
   | { k: 'hello'; v: number; clientId: string }
   | { k: 'offer'; sdp: string }
   | { k: 'answer'; sdp: string }
-  | { k: 'ice'; candidate: { candidate: string; sdpMid?: string | null; sdpMLineIndex?: number | null } };
+  | { k: 'ice'; candidate: { candidate?: string; sdpMid?: string | null; sdpMLineIndex?: number | null } };
 
 // Copy into a fresh ArrayBuffer-backed view; WebCrypto rejects SharedArrayBuffer views in strict typings.
 const buf = (b: Uint8Array) => new Uint8Array(b) as Uint8Array<ArrayBuffer>;

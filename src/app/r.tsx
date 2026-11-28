@@ -138,7 +138,7 @@ function Receiving({ receiver }: { receiver: Receiver }) {
             <Text style={[s.body, { width: 18, color: v.fileStates[f.id] === 'failed' ? C.bad : C.good }]}>{FILE_STATE[v.fileStates[f.id] ?? 'pending']}</Text>
           </View>
         ))}
-        <Text style={s.muted}>{t('{n} files · {size}', { n: v.files.length, size: formatBytes(v.total) })}</Text>
+        <Text style={s.muted}>{t(v.files.length === 1 ? '1 file · {size}' : '{n} files · {size}', { n: v.files.length, size: formatBytes(v.total) })}</Text>
       </Card>
 
       {v.phase === 'ready' && (

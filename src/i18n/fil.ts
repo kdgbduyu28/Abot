@@ -15,6 +15,7 @@ export const fil: Record<string, string> = {
   'or drop files anywhere on this page': 'o i-drop ang files kahit saan sa page na ito',
   'Remove {name}': 'Alisin ang {name}',
   '{n} files · {size}': '{n} files · {size}',
+  '1 file · {size}': '1 file · {size}',
   'Ask for a PIN': 'Humingi ng PIN',
   PIN: 'PIN',
   'Tell the PIN to the receiver separately, for example by voice.': 'Sabihin ang PIN sa tatanggap nang hiwalay, halimbawa sa tawag.',

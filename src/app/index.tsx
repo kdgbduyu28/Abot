@@ -78,7 +78,7 @@ function Pick({ onStart }: { onStart: (s: Sender) => void }) {
             </Pressable>
           </View>
         ))}
-        {files.length > 0 && <Text style={s.muted}>{t('{n} files · {size}', { n: files.length, size: formatBytes(total) })}</Text>}
+        {files.length > 0 && <Text style={s.muted}>{t(files.length === 1 ? '1 file · {size}' : '{n} files · {size}', { n: files.length, size: formatBytes(total) })}</Text>}
       </Card>
       {files.length > 0 && (
         <Card>
@@ -163,7 +163,7 @@ function Sharing({ sender, onDone }: { sender: Sender; onDone: () => void }) {
         {v.pin && <Text style={s.muted}>{t('Receivers need your PIN.')}</Text>}
       </Card>
       <Card>
-        <Text style={s.h2}>{t('{n} files · {size}', { n: v.files.length, size: formatBytes(v.totalBytes) })}</Text>
+        <Text style={s.h2}>{t(v.files.length === 1 ? '1 file · {size}' : '{n} files · {size}', { n: v.files.length, size: formatBytes(v.totalBytes) })}</Text>
         {v.peers.length === 0 && <Text style={s.muted}>{t('Waiting for someone to open the link…')}</Text>}
         {v.peers.map((p) => (
           <View key={p.clientId} style={{ gap: 6 }}>
