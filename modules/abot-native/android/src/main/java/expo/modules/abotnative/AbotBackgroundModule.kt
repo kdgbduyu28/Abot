@@ -1,4 +1,4 @@
-package expo.modules.abotbackground
+package expo.modules.abotnative
 
 import android.app.NotificationManager
 import android.content.Context

@@ -93,7 +93,7 @@ builds the APK on a `v*` tag; set the `SIGNAL_URL` repository variable first).
 On Android:
 
 - Sending and receiving keep running with the screen off: a foreground service
-  (`modules/abot-background`, Kotlin) shows an ongoing notification with
+  (`modules/abot-native`, Kotlin) shows an ongoing notification with
   progress and holds CPU and Wi-Fi locks. It never touches file data.
 - Files are picked and saved with the system pickers; saves go straight to the
   folder you choose.

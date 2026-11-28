@@ -7,7 +7,7 @@ import { Directory, File, type FileHandle } from 'expo-file-system';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import * as Linking from 'expo-linking';
 import { PermissionsAndroid, Platform } from 'react-native';
-import { background } from '../../modules/abot-background';
+import { background } from '../../modules/abot-native';
 import { safeFileName, type FileMeta } from '../protocol/frames';
 import type { FileWriter, Saver, SourceFile } from '../transfer/types';
 

@@ -1,4 +1,4 @@
-package expo.modules.abotbackground
+package expo.modules.abotnative
 
 import android.annotation.SuppressLint
 import android.app.Notification
@@ -108,8 +108,8 @@ class TransferService : Service() {
   }
 
   companion object {
-    const val ACTION_UPDATE = "expo.modules.abotbackground.UPDATE"
-    const val ACTION_STOP = "expo.modules.abotbackground.STOP"
+    const val ACTION_UPDATE = "expo.modules.abotnative.UPDATE"
+    const val ACTION_STOP = "expo.modules.abotnative.STOP"
     const val EXTRA_TITLE = "title"
     const val EXTRA_TEXT = "text"
     const val EXTRA_PROGRESS = "progress"

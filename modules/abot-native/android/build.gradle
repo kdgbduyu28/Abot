@@ -7,7 +7,7 @@ group = 'com.abot'
 version = '0.1.0'
 
 android {
-  namespace "expo.modules.abotbackground"
+  namespace "expo.modules.abotnative"
   defaultConfig {
     versionCode 1
     versionName "0.1.0"
