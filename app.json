@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "Abot",
+    "slug": "abot",
+    "scheme": "abot",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "ios": { "supportsTablet": true, "bundleIdentifier": "com.abot.app" },
+    "android": { "package": "com.abot.app" },
+    "web": {
+      "bundler": "metro",
+      "output": "static",
+      "name": "Abot — send files straight from your device",
+      "shortName": "Abot",
+      "themeColor": "#0F766E",
+      "backgroundColor": "#F0FDFA"
+    },
+    "plugins": ["expo-router"],
+    "experiments": { "typedRoutes": false },
+    "description": "Send files straight from your device. Nothing is uploaded."
+  }
+}
