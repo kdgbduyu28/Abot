@@ -81,7 +81,12 @@ if [[ "$APK" == true ]]; then
   exit 0
 fi
 
-if [[ "$DEPLOY" == true ]]; then
+# In CI (an API token plus CLOUDFLARE_ACCOUNT_ID) skip `whoami`: it lists accounts,
+# which a token scoped to one account may not be allowed to do; the deploy itself
+# checks the token.
+if [[ "$DEPLOY" == true && -n "${CLOUDFLARE_API_TOKEN:-}" && -n "${CLOUDFLARE_ACCOUNT_ID:-}" ]]; then
+  echo "==> using CLOUDFLARE_API_TOKEN for account $CLOUDFLARE_ACCOUNT_ID"
+elif [[ "$DEPLOY" == true ]]; then
   echo "==> checking Cloudflare login"
   if ! whoami_out="$("${WRANGLER[@]}" whoami </dev/null 2>&1)" \
       || ! grep -qi "you are logged in" <<<"$whoami_out"; then
