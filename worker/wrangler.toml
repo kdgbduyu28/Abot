@@ -1,0 +1,17 @@
+name = "abot-signal"
+main = "src/index.ts"
+compatibility_date = "2026-11-01"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "RoomDO"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RoomDO"]
+
+[vars]
+# Cost kill switch: "true" hands out Cloudflare TURN relay credentials.
+# Secrets (wrangler secret put): TURN_KEY_ID, TURN_KEY_API_TOKEN
+TURN_ENABLED = "false"
+ALLOWED_ORIGINS = "https://abot-ph.pages.dev,http://localhost:8081"
