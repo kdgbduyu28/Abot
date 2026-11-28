@@ -15,8 +15,16 @@ export function fromFile(f: File): SourceFile {
   };
 }
 
+export function siteOrigin(): string {
+  return isWeb ? window.location.origin : '';
+}
+
 /** Opens the system file chooser. Must run inside a click handler. */
-export function pickFiles(): Promise<File[]> {
+export function pickFiles(): Promise<SourceFile[]> {
+  return pickWebFiles().then((files) => files.map(fromFile));
+}
+
+function pickWebFiles(): Promise<File[]> {
   return new Promise((resolve) => {
     const input = document.createElement('input');
     input.type = 'file';
@@ -200,6 +208,32 @@ export function detectInApp(ua: string): InApp {
 
 export function isAndroid(ua: string): boolean {
   return /Android/i.test(ua);
+}
+
+export function userAgent(): string {
+  return isWeb ? navigator.userAgent : '';
+}
+
+export async function copyText(text: string): Promise<void> {
+  await navigator.clipboard?.writeText(text);
+}
+
+/** The #fragment of the current page (the room and key of a share link). */
+export async function linkFragment(): Promise<string> {
+  return isWeb ? window.location.hash : '';
+}
+
+/** Called when a new share link arrives while the screen is open. */
+export function onLinkFragment(cb: (fragment: string) => void): () => void {
+  if (!isWeb) return () => undefined;
+  const on = () => cb(window.location.hash);
+  window.addEventListener('hashchange', on);
+  return () => window.removeEventListener('hashchange', on);
+}
+
+/** Files from a drag-and-drop event. */
+export function filesFromDrop(e: unknown): SourceFile[] {
+  return Array.from((e as DragEvent).dataTransfer?.files ?? []).map(fromFile);
 }
 
 // No Android `intent://` hop to Chrome: an intent URL can't carry the page's

@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck app
+        run: npx tsc --noEmit
+      - name: Typecheck Worker
+        run: npx tsc --noEmit -p worker
+      - name: Test
+        run: npx vitest run
+      - name: Build web
+        run: npx expo export --platform web

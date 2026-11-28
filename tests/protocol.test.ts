@@ -176,3 +176,21 @@ describe('signaling room', () => {
     expect(room.st.closed).toBeUndefined();
   });
 });
+
+describe('utf8 fallback', () => {
+  it('decodes like TextDecoder, including emoji and Filipino text', async () => {
+    const { utf8 } = await import('../src/protocol/encoding');
+    for (const s of ['hello', 'Ñino — ₱1,250', 'larawan 📷.jpg', '']) {
+      expect(utf8.decodeFallback(utf8.encode(s))).toBe(s);
+    }
+  });
+});
+
+describe('formatBytes', () => {
+  it('never prints undefined units for tiny or fractional values', async () => {
+    const { formatBytes } = await import('../src/lib/format');
+    expect(formatBytes(0.0004)).toBe('0 B');
+    expect(formatBytes(1536)).toBe('1.5 KB');
+    expect(formatBytes(12 * 1024 * 1024)).toBe('12.0 MB');
+  });
+});

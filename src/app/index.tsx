@@ -4,9 +4,10 @@ import { Button, Card, Header, Notice, Page, Progress, s } from '../components/u
 import { QR } from '../components/QR';
 import { t } from '../i18n';
 import { formatBytes, formatSpeed, percent } from '../lib/format';
-import { fromFile, guardUnload, isWeb, keepAwake, pickFiles } from '../platform/web';
+import { copyText, filesFromDrop, guardUnload, isWeb, keepAwake, pickFiles, siteOrigin } from '../platform';
 import { isValidPin } from '../protocol/pin';
 import { Sender, type PeerStatus, type SenderView } from '../transfer/sender';
+import type { SourceFile } from '../transfer/types';
 import { C } from '../theme';
 
 /** Kept outside React so theme/language switches (which remount the tree) don't drop a live share. */
@@ -29,7 +30,7 @@ export default function SendScreen() {
 }
 
 function Pick({ onStart }: { onStart: (s: Sender) => void }) {
-  const [files, setFiles] = useState<File[]>([]);
+  const [files, setFiles] = useState<SourceFile[]>([]);
   const [pin, setPin] = useState('');
   const [usePin, setUsePin] = useState(false);
   const total = files.reduce((n, f) => n + f.size, 0);
@@ -41,7 +42,7 @@ function Pick({ onStart }: { onStart: (s: Sender) => void }) {
     const over = (e: DragEvent) => e.preventDefault();
     const drop = (e: DragEvent) => {
       e.preventDefault();
-      const dropped = Array.from(e.dataTransfer?.files ?? []);
+      const dropped = filesFromDrop(e);
       if (dropped.length) setFiles((f) => [...f, ...dropped]);
     };
     document.addEventListener('dragover', over);
@@ -53,7 +54,7 @@ function Pick({ onStart }: { onStart: (s: Sender) => void }) {
   }, []);
 
   const start = () => {
-    const sender = new Sender(files.map(fromFile), usePin ? pin : null, window.location.origin);
+    const sender = new Sender(files, usePin ? pin : null, siteOrigin());
     void sender.start();
     onStart(sender);
   };
@@ -126,7 +127,7 @@ function Sharing({ sender, onDone }: { sender: Sender; onDone: () => void }) {
 
   const copy = async () => {
     if (!v.link) return;
-    await navigator.clipboard?.writeText(v.link).catch(() => undefined);
+    await copyText(v.link).catch(() => undefined);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

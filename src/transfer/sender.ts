@@ -17,7 +17,7 @@ import type { ServerEnvelope } from '../protocol/envelope';
 import { chunkCount, encodeChunk, parseControl, type Control, type FileMeta } from '../protocol/frames';
 import { buildLink, newLink, type LinkParts } from '../protocol/link';
 import { checkPin, newChallenge } from '../protocol/pin';
-import { deriveSealKey, open, seal, type SignalPayload } from '../protocol/seal';
+import { deriveSealKey, open, seal, type SealKey, type SignalPayload } from '../protocol/seal';
 import { hashFile } from './hash';
 import { detectVia, fetchIceServers, serial, SignalClient } from './signal';
 import { Store } from './store';
@@ -74,7 +74,7 @@ const ICE_MAX_AGE_MS = 3 * 60 * 60 * 1000;
 export class Sender extends Store<SenderView> {
   private parts: LinkParts = newLink();
   private token = toB64url(randomBytes(24));
-  private sealKey: CryptoKey | null = null;
+  private sealKey: SealKey | null = null;
   private signal: SignalClient | null = null;
   private ice: { servers: RTCIceServer[]; at: number } | null = null;
   private sessions = new Map<string, Session>();

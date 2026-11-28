@@ -66,9 +66,26 @@ export function isRoomId(s: string): boolean {
   return ROOM_ID_RE.test(s);
 }
 
+/** UTF-8 decode without TextDecoder (older Hermes builds on Android lack it). */
+function decodeUtf8(b: Uint8Array): string {
+  let out = '';
+  for (let i = 0; i < b.length; ) {
+    const c = b[i++];
+    let cp: number;
+    if (c < 0x80) cp = c;
+    else if (c < 0xe0) cp = ((c & 0x1f) << 6) | (b[i++] & 0x3f);
+    else if (c < 0xf0) cp = ((c & 0x0f) << 12) | ((b[i++] & 0x3f) << 6) | (b[i++] & 0x3f);
+    else cp = ((c & 0x07) << 18) | ((b[i++] & 0x3f) << 12) | ((b[i++] & 0x3f) << 6) | (b[i++] & 0x3f);
+    out += String.fromCodePoint(cp);
+  }
+  return out;
+}
+
 export const utf8 = {
   encode: (s: string) => new TextEncoder().encode(s),
-  decode: (b: Uint8Array) => new TextDecoder().decode(b),
+  decode: (b: Uint8Array) => (typeof TextDecoder !== 'undefined' ? new TextDecoder().decode(b) : decodeUtf8(b)),
+  /** Exposed for tests. */
+  decodeFallback: decodeUtf8,
 };
 
 export function concatBytes(...parts: Uint8Array[]): Uint8Array {

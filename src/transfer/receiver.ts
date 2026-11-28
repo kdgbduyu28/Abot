@@ -9,7 +9,7 @@ import type { CloseReason, ServerEnvelope } from '../protocol/envelope';
 import { chunkCount, decodeChunk, parseControl, type Control, type FileMeta, type Manifest } from '../protocol/frames';
 import type { LinkParts } from '../protocol/link';
 import { pinMac } from '../protocol/pin';
-import { deriveSealKey, open, seal, type SignalPayload } from '../protocol/seal';
+import { deriveSealKey, open, seal, type SealKey, type SignalPayload } from '../protocol/seal';
 import { newHasher, type Hasher } from './hash';
 import { detectVia, fetchIceServers, serial, SignalClient } from './signal';
 import { Store } from './store';
@@ -59,7 +59,7 @@ const CONNECT_TIMEOUT_MS = 30_000;
 
 export class Receiver extends Store<ReceiverView> {
   private clientId = randomCode(16);
-  private sealKey: CryptoKey | null = null;
+  private sealKey: SealKey | null = null;
   private signal: SignalClient | null = null;
   private ice: RTCIceServer[] | null = null;
   private pc: RTCPeerConnection | null = null;

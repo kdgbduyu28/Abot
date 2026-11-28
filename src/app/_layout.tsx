@@ -1,3 +1,4 @@
+import '../platform/setup';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { View, useColorScheme } from 'react-native';

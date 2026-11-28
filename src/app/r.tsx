@@ -1,9 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Linking, ScrollView, Text, TextInput, View } from 'react-native';
+import { router } from 'expo-router';
+import { ScrollView, Text, TextInput, View } from 'react-native';
 import { Button, Card, Header, Notice, Page, Progress, s } from '../components/ui';
 import { t } from '../i18n';
 import { formatBytes, formatEta, formatSpeed, percent } from '../lib/format';
-import { chooseSaver, detectInApp, isAndroid, isWeb, needsMemoryWarning, saveMode, type InApp } from '../platform/web';
+import { chooseSaver, copyText, detectInApp, isAndroid, linkFragment, needsMemoryWarning, onLinkFragment, saveMode, userAgent, type InApp } from '../platform';
 import { parseFragment } from '../protocol/link';
 import { isValidPin } from '../protocol/pin';
 import { Receiver, type FileState, type ReceiverProblem, type ReceiverView } from '../transfer/receiver';
@@ -17,23 +18,26 @@ export default function ReceiveScreen() {
   const [inApp, setInApp] = useState<InApp>(null);
 
   useEffect(() => {
-    if (!isWeb) return;
-    setInApp(detectInApp(navigator.userAgent));
-    const hash = window.location.hash;
-    if (holder.receiver && holder.hash === hash) return;
-    const parts = parseFragment(hash);
-    if (!parts) {
-      setBad(true);
-      return;
-    }
-    holder.receiver?.stop();
-    const r = new Receiver(parts);
-    holder.receiver = r;
-    holder.hash = hash;
+    setInApp(detectInApp(userAgent()));
+    const join = (hash: string) => {
+      if (holder.receiver && holder.hash === hash) return;
+      const parts = parseFragment(hash);
+      if (!parts) {
+        setBad(true);
+        return;
+      }
+      setBad(false);
+      holder.receiver?.stop();
+      const r = new Receiver(parts);
+      holder.receiver = r;
+      holder.hash = hash;
     // Dev-only handle for testing drops and resume from the console.
-    if (__DEV__) (window as unknown as { __abotReceiver?: Receiver }).__abotReceiver = r;
-    void r.start();
-    setReceiver(r);
+      if (__DEV__) (globalThis as unknown as { __abotReceiver?: Receiver }).__abotReceiver = r;
+      void r.start();
+      setReceiver(r);
+    };
+    void linkFragment().then(join);
+    return onLinkFragment(join);
   }, []);
 
   return (
@@ -45,7 +49,7 @@ export default function ReceiveScreen() {
           <Card>
             <Text style={s.h2}>{t('This link is incomplete')}</Text>
             <Text style={s.muted}>{t('Ask the sender to copy the whole link again, or scan their QR code.')}</Text>
-            <Button label={t('Send files instead')} kind="secondary" onPress={() => void Linking.openURL('/')} />
+            <Button label={t('Send files instead')} kind="secondary" onPress={() => router.replace('/')} />
           </Card>
         ) : receiver ? (
           <Receiving receiver={receiver} />
@@ -57,14 +61,14 @@ export default function ReceiveScreen() {
 
 function InAppBanner() {
   const [copied, setCopied] = useState(false);
-  const android = isAndroid(navigator.userAgent);
+  const android = isAndroid(userAgent());
   return (
     <Notice tone="warn">
       {android ? t('Downloads may not work in this app. Copy the link and open it in Chrome.') : t('Downloads may not work in this app. Tap ••• and choose Open in Safari, or copy the link.')}{' '}
       <Text
         accessibilityRole="button"
         style={{ textDecorationLine: 'underline' }}
-        onPress={() => void navigator.clipboard?.writeText(window.location.href).then(() => setCopied(true))}
+        onPress={() => void copyText(window.location.href).then(() => setCopied(true))}
       >
         {copied ? t('Copied') : t('Copy link')}
       </Text>
