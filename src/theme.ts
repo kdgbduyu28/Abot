@@ -1,6 +1,8 @@
 import { StyleSheet } from 'react-native';
 
-export type Scheme = 'light' | 'dark';
+import type { Scheme } from './lib/scheme';
+
+export type { Scheme };
 
 const shared = {
   primary: '#0F766E',

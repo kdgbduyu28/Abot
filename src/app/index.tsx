@@ -21,7 +21,7 @@ export default function SendScreen() {
     setSender(x);
   };
   return (
-    <ScrollView style={{ flex: 1 }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
       <Page>
         <Header />
         {sender ? <Sharing sender={sender} onDone={() => use(null)} /> : <Pick onStart={use} />}

@@ -41,7 +41,7 @@ export default function ReceiveScreen() {
   }, []);
 
   return (
-    <ScrollView style={{ flex: 1 }}>
+    <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1 }}>
       <Page>
         <Header />
         {inApp && <InAppBanner />}

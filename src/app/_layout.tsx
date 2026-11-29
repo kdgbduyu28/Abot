@@ -1,20 +1,25 @@
 import '../platform/setup';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router } from 'expo-router';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { View, useColorScheme } from 'react-native';
+import { Platform, View, useColorScheme } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { setLang } from '../i18n';
 import { onSharedFiles, takeSharedFiles } from '../platform';
 import { useSettings } from '../store/settings';
 import { useShared } from '../store/shared';
-import { C, Scheme, setScheme } from '../theme';
+import { resolveScheme } from '../lib/scheme';
+import { C, setScheme } from '../theme';
 
 export default function RootLayout() {
   const system = useColorScheme();
   const pref = useSettings((s) => s.theme);
   const lang = useSettings((s) => s.lang);
-  const scheme: Scheme = pref === 'system' ? (system === 'dark' ? 'dark' : 'light') : pref;
+  // Web hydrates statically rendered (light) HTML; switch to the real scheme after
+  // that, and the keyed tree below remounts with the right colors.
+  const [hydrated, setHydrated] = useState(Platform.OS !== 'web');
+  useEffect(() => setHydrated(true), []);
+  const scheme = resolveScheme(pref, system, hydrated);
   setScheme(scheme);
   setLang(lang);
   const base = scheme === 'dark' ? DarkTheme : DefaultTheme;
@@ -29,6 +34,11 @@ export default function RootLayout() {
       router.navigate('/');
     });
   }, []);
+
+  // The page behind the app (overscroll, browser chrome) follows the in-app theme too.
+  useEffect(() => {
+    if (Platform.OS === 'web' && hydrated) document.body.style.backgroundColor = C.bg;
+  }, [scheme, hydrated]);
 
   const navTheme = { ...base, colors: { ...base.colors, primary: C.primary, background: C.bg, card: C.card, text: C.text, border: C.line } };
 
