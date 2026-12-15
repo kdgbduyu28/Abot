@@ -2,6 +2,8 @@
 
 **Send files straight from your device. Nothing is uploaded.**
 
+Live: https://abot-ph.pages.dev
+
 Abot (from *iabot*, "to hand over") is a disposable peer-to-peer file transfer.
 Pick files, share the link or QR code, and the other person downloads them
 directly from your browser over WebRTC. When you close the page, the files are
