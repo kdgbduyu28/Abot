@@ -9,8 +9,11 @@ import { setLang, t } from '../i18n';
 import { onSharedFiles, takeSharedFiles } from '../platform';
 import { useSettings } from '../store/settings';
 import { useShared } from '../store/shared';
+import { installErrorReporting, reportError } from '../lib/report';
 import { resolveScheme } from '../lib/scheme';
 import { C, setScheme } from '../theme';
+
+installErrorReporting();
 
 export default function RootLayout() {
   const system = useColorScheme();
@@ -58,7 +61,8 @@ export default function RootLayout() {
 
 /** Shown instead of the app when a screen throws while rendering. Uses the palette and
  *  language the layout last set, since the providers above it are gone at this point. */
-export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  useEffect(() => reportError(error), [error]);
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: C.bg }}>
       <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '700', color: C.text, textAlign: 'center' }}>
