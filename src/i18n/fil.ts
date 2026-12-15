@@ -16,6 +16,7 @@ export const fil: Record<string, string> = {
   'Remove {name}': 'Alisin ang {name}',
   '{n} files · {size}': '{n} files · {size}',
   '1 file · {size}': '1 file · {size}',
+  'QR code for the share link': 'QR code para sa share link',
   'Ask for a PIN': 'Humingi ng PIN',
   'Sharing {files}': 'Sine-share ang {files}',
   '{n} files': '{n} files',

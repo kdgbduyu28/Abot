@@ -1,6 +1,7 @@
 import QRCode from 'qrcode';
 import { useMemo } from 'react';
 import Svg, { Path, Rect } from 'react-native-svg';
+import { t } from '../i18n';
 
 /** QR code drawn with react-native-svg, so it works on web and (later) Android. */
 export function QR({ value, size = 220, fg = '#0F172A', bg = '#FFFFFF' }: { value: string; size?: number; fg?: string; bg?: string }) {
@@ -15,7 +16,7 @@ export function QR({ value, size = 220, fg = '#0F172A', bg = '#FFFFFF' }: { valu
   }, [value]);
   const pad = 2;
   return (
-    <Svg width={size} height={size} viewBox={`${-pad} ${-pad} ${n + pad * 2} ${n + pad * 2}`} accessibilityLabel="QR code">
+    <Svg width={size} height={size} viewBox={`${-pad} ${-pad} ${n + pad * 2} ${n + pad * 2}`} accessibilityRole="image" accessibilityLabel={t('QR code for the share link')}>
       <Rect x={-pad} y={-pad} width={n + pad * 2} height={n + pad * 2} fill={bg} />
       <Path d={d} fill={fg} />
     </Svg>
