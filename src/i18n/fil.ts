@@ -90,4 +90,10 @@ export const fil: Record<string, string> = {
   'Some files didn’t arrive intact.': 'May files na hindi dumating nang buo.',
   'Retry failed files': 'Subukan ulit ang pumalyang files',
   'Every file was checked and arrived intact.': 'Na-check ang bawat file at dumating nang buo.',
+
+  // Error screen
+  'Something went wrong': 'May nagkaproblema',
+  'This screen hit an error. Try again, and if it keeps happening, restart the app.':
+    'Nagka-error ang screen na ito. Subukan ulit, at kung paulit-ulit, i-restart ang app.',
+  Retry: 'Subukan ulit',
 };

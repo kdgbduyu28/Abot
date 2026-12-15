@@ -1,10 +1,11 @@
 import '../platform/setup';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router } from 'expo-router';
+import type { ErrorBoundaryProps } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { Platform, View, useColorScheme } from 'react-native';
+import { Platform, Pressable, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { setLang } from '../i18n';
+import { setLang, t } from '../i18n';
 import { onSharedFiles, takeSharedFiles } from '../platform';
 import { useSettings } from '../store/settings';
 import { useShared } from '../store/shared';
@@ -52,5 +53,27 @@ export default function RootLayout() {
         </View>
       </ThemeProvider>
     </SafeAreaProvider>
+  );
+}
+
+/** Shown instead of the app when a screen throws while rendering. Uses the palette and
+ *  language the layout last set, since the providers above it are gone at this point. */
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: C.bg }}>
+      <Text accessibilityRole="header" style={{ fontSize: 20, fontWeight: '700', color: C.text, textAlign: 'center' }}>
+        {t('Something went wrong')}
+      </Text>
+      <Text style={{ marginTop: 8, fontSize: 15, color: C.muted, textAlign: 'center', maxWidth: 360 }}>
+        {t('This screen hit an error. Try again, and if it keeps happening, restart the app.')}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => void retry()}
+        style={({ pressed }) => ({ marginTop: 20, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 999, backgroundColor: C.primary, opacity: pressed ? 0.85 : 1 })}
+      >
+        <Text style={{ color: C.onPrimary, fontSize: 16, fontWeight: '600' }}>{t('Retry')}</Text>
+      </Pressable>
+    </View>
   );
 }
