@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
 import { Button, Card, Header, Notice, Page, Progress, s } from '../components/ui';
 import { QR } from '../components/QR';
 import { t } from '../i18n';
@@ -76,7 +76,8 @@ function Pick({ onStart }: { onStart: (s: Sender) => void }) {
       </View>
       <Card>
         <Button label={files.length ? t('Add more files') : t('Choose files')} kind={files.length ? 'secondary' : 'primary'} onPress={() => void pickFiles().then((f) => f.length && setFiles((x) => [...x, ...f]))} />
-        {isWeb && !files.length && <Text style={[s.muted, { textAlign: 'center' }]}>{t('or drop files anywhere on this page')}</Text>}
+        {/* Platform, not isWeb: the static HTML is rendered without a window and must match. */}
+        {Platform.OS === 'web' && !files.length && <Text style={[s.muted, { textAlign: 'center' }]}>{t('or drop files anywhere on this page')}</Text>}
         {files.map((f, i) => (
           <View key={`${f.name}-${i}`} style={s.fileRow}>
             <Text style={[s.body, { flex: 1 }]} numberOfLines={1}>
