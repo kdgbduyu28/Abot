@@ -4,6 +4,11 @@
 
 Live: https://abot-ph.pages.dev
 
+<p align="center">
+  <img src="docs/screenshot.png" alt="Abot on a desktop browser" width="72%">
+  <img src="docs/screenshot-mobile.png" alt="Abot on a phone" width="22%">
+</p>
+
 Abot (from *iabot*, "to hand over") is a disposable peer-to-peer file transfer.
 Pick files, share the link or QR code, and the other person downloads them
 directly from your browser over WebRTC. When you close the page, the files are
