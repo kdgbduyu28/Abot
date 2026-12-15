@@ -5,6 +5,11 @@ on:
   pull_request:
   workflow_call:
 
+# When deploy.yml calls this on a push, don't cancel a run a queued deploy depends on.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     runs-on: ubuntu-latest
