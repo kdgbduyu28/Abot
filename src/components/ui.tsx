@@ -1,14 +1,53 @@
 import type { ReactNode } from 'react';
-import { Pressable, Text, View, type ViewStyle } from 'react-native';
+import { Platform, Pressable, Text, View, type ViewStyle } from 'react-native';
 import { t, getLang } from '../i18n';
 import { useSettings } from '../store/settings';
 import { C, MAX_WIDTH, RADIUS, themed } from '../theme';
+import { VIEW_HEADING } from './focus';
+
+/** Props React Native's types don't know but react-native-web passes to the page. */
+const web = (props: Record<string, unknown>) => (Platform.OS === 'web' ? props : null);
 
 export function Page({ children }: { children: ReactNode }) {
   return (
     <View style={s.page}>
-      <View style={s.column}>{children}</View>
+      <View role="main" style={s.column}>
+        {children}
+      </View>
     </View>
+  );
+}
+
+/** `view` marks the one heading that names the current view: focus moves there when it's lost. */
+export function Heading({ children, big, view }: { children: ReactNode; big?: boolean; view?: boolean }) {
+  return (
+    <Text accessibilityRole="header" style={big ? s.h1 : s.h2} {...web({ 'aria-level': 2, ...(view && { id: VIEW_HEADING, tabIndex: -1 }) })}>
+      {children}
+    </Text>
+  );
+}
+
+export function Checkbox({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+  return (
+    <Pressable
+      accessibilityRole="checkbox"
+      accessibilityLabel={label}
+      aria-checked={checked}
+      onPress={() => onChange(!checked)}
+      style={s.row}
+      // react-native-web only toggles on Enter; checkboxes are expected to use Space.
+      {...web({
+        onKeyDown: (e: { key: string; preventDefault(): void }) => {
+          if (e.key !== ' ') return;
+          e.preventDefault();
+          onChange(!checked);
+        },
+      })}
+    >
+      <Text style={s.body}>
+        {checked ? '☑' : '☐'} {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -23,8 +62,8 @@ export function Header() {
         Abot
       </Text>
       <View style={s.row}>
-        <Chip label={themeLabel} onPress={() => set({ theme: nextTheme })} hint={t('Change theme')} />
-        <Chip label={getLang() === 'en' ? 'Filipino' : 'English'} onPress={() => set({ lang: getLang() === 'en' ? 'fil' : 'en' })} hint={t('Change language')} />
+        <Chip id="change-theme" label={themeLabel} onPress={() => set({ theme: nextTheme })} name={t('Change theme')} />
+        <Chip id="change-language" label={getLang() === 'en' ? 'Filipino' : 'English'} onPress={() => set({ lang: getLang() === 'en' ? 'fil' : 'en' })} name={t('Change language')} />
       </View>
     </View>
   );
@@ -39,14 +78,17 @@ export function Button({
   onPress,
   kind = 'primary',
   disabled,
+  id,
 }: {
   label: string;
   onPress: () => void;
   kind?: 'primary' | 'secondary' | 'danger';
   disabled?: boolean;
+  id?: string;
 }) {
   return (
     <Pressable
+      id={id}
       accessibilityRole="button"
       disabled={disabled}
       onPress={onPress}
@@ -57,17 +99,18 @@ export function Button({
   );
 }
 
-export function Chip({ label, onPress, hint }: { label: string; onPress: () => void; hint?: string }) {
+/** `name` says what the chip changes; `label` alone ("Auto") means little when read aloud. */
+export function Chip({ id, label, onPress, name }: { id: string; label: string; onPress: () => void; name: string }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityHint={hint} onPress={onPress} style={s.chip}>
+    <Pressable id={id} accessibilityRole="button" accessibilityLabel={`${name}: ${label}`} onPress={onPress} style={s.chip}>
       <Text style={s.chipText}>{label}</Text>
     </Pressable>
   );
 }
 
-export function Progress({ value }: { value: number }) {
+export function Progress({ value, label }: { value: number; label: string }) {
   return (
-    <View style={s.track} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: value }}>
+    <View style={s.track} accessibilityRole="progressbar" accessibilityLabel={label} aria-valuemin={0} aria-valuemax={100} aria-valuenow={value}>
       <View style={[s.fill, { width: `${value}%` }]} />
     </View>
   );
@@ -106,6 +149,7 @@ export const s = themed(() => ({
   fill: { height: 8, backgroundColor: C.primary },
   notice: { borderRadius: 12, padding: 12 },
   noticeText: { fontSize: 14, fontWeight: '600' as const, lineHeight: 20 },
-  input: { borderWidth: 1, borderColor: C.line, borderRadius: 10, padding: 12, fontSize: 18, color: C.text, backgroundColor: C.surface, letterSpacing: 4 },
+  remove: { minWidth: 24, minHeight: 24, alignItems: 'center' as const, justifyContent: 'center' as const },
+  input: { borderWidth: 1, borderColor: C.faint, borderRadius: 10, padding: 12, fontSize: 18, color: C.text, backgroundColor: C.surface, letterSpacing: 4 },
   fileRow: { flexDirection: 'row' as const, justifyContent: 'space-between' as const, gap: 12, alignItems: 'center' as const },
 }));

@@ -30,6 +30,8 @@ export const fil: Record<string, string> = {
   'Copy link': 'Kopyahin ang link',
   Copied: 'Nakopya',
   Share: 'I-share',
+  'Send files': 'Magpadala ng files',
+  'Receive files': 'Tumanggap ng files',
   'Connecting to the link service…': 'Kumokonekta sa link service…',
   'Receivers need your PIN.': 'Kailangan ng tatanggap ang PIN mo.',
   'Waiting for someone to open the link…': 'Hinihintay na may magbukas ng link…',
@@ -81,6 +83,8 @@ export const fil: Record<string, string> = {
   'This browser keeps the files in memory until they finish, so very large files may fail. Chrome or Edge on a computer saves straight to disk.':
     'Sa memory muna inilalagay ng browser na ito ang files hanggang matapos, kaya baka pumalya ang napakalalaking files. Diretsong sine-save sa disk ng Chrome o Edge sa computer.',
   'You’ll pick a folder to save the files in.': 'Pipili ka ng folder kung saan ise-save ang files.',
+  'Download progress': 'Progreso ng pag-download',
+  Failed: 'Pumalya',
   'Download all': 'I-download lahat',
   Download: 'I-download',
   '{eta} left': '{eta} na lang',

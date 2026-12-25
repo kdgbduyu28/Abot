@@ -5,6 +5,8 @@ import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, Pressable, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Announcer } from '../components/Announcer';
+import { useKeepFocus } from '../components/focus';
 import { setLang, t } from '../i18n';
 import { onSharedFiles, takeSharedFiles } from '../platform';
 import { useSettings } from '../store/settings';
@@ -44,6 +46,14 @@ export default function RootLayout() {
     if (Platform.OS === 'web' && hydrated) document.body.style.backgroundColor = C.bg;
   }, [scheme, hydrated]);
 
+  // Changing the theme or language rebuilds the tree below, including the button just pressed.
+  useKeepFocus(`${scheme}-${lang}`);
+
+  // Screen readers pick their voice from the page language.
+  useEffect(() => {
+    if (Platform.OS === 'web') document.documentElement.lang = lang;
+  }, [lang]);
+
   const navTheme = { ...base, colors: { ...base.colors, primary: C.primary, background: C.bg, card: C.card, text: C.text, border: C.line } };
 
   // Theme/language changes re-render via the key; the sender's engine lives in a module, so it survives.
@@ -52,8 +62,13 @@ export default function RootLayout() {
       <ThemeProvider value={navTheme}>
         <View key={`${scheme}-${lang}`} style={{ flex: 1, backgroundColor: C.bg }}>
           <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }} />
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}>
+            {/* No header is shown; on the web these are the page titles. */}
+            <Stack.Screen name="index" options={{ title: `Abot · ${t('Send files')}` }} />
+            <Stack.Screen name="r" options={{ title: `Abot · ${t('Receive files')}` }} />
+          </Stack>
         </View>
+        <Announcer />
       </ThemeProvider>
     </SafeAreaProvider>
   );
