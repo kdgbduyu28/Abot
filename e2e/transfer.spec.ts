@@ -162,6 +162,7 @@ test('a dropped connection resumes where it stopped', async ({ open }) => {
   await holdAfter(sender, 100);
   await downloadButton(receiver).click();
   await underway(receiver);
+  await expect.poll(() => chunksSent(sender)).toBe(100); // all of them out before the line drops
   await dropConnection(sender);
   await expect(main(receiver).getByText('Connection dropped. Reconnecting and resuming…')).toBeVisible();
   await finished(receiver);
