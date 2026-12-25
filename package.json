@@ -10,6 +10,9 @@
     "build:web": "expo export --platform web",
     "release": "./scripts/release.sh",
     "test": "vitest run",
+    "e2e:build": "rm -f .expo/abot-signal-url && EXPO_PUBLIC_SIGNAL_URL=http://localhost:8787 EXPO_PUBLIC_ICE_HOST_ONLY=true expo export --platform web --output-dir dist-e2e --clear",
+    "e2e": "playwright test -c e2e",
+    "e2e:typecheck": "tsc --noEmit -p e2e",
     "worker:dev": "cd worker && npx --yes wrangler@4 dev",
     "worker:deploy": "cd worker && npx --yes wrangler@4 deploy"
   },
@@ -45,7 +48,9 @@
     "zustand": "^5.0.15"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@cloudflare/workers-types": "^5.20261128.1",
+    "@playwright/test": "^1.66.1",
     "@types/qrcode": "^1.5.6",
     "@types/react": "~19.2.2",
     "typescript": "~6.0.3",
