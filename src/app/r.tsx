@@ -1,12 +1,14 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { router } from 'expo-router';
 import { ScrollView, Text, TextInput, View } from 'react-native';
-import { Button, Card, Header, Notice, Page, Progress, s } from '../components/ui';
+import { useKeepFocus } from '../components/focus';
+import { Button, Card, Header, Heading, Notice, Page, Progress, s } from '../components/ui';
 import { t } from '../i18n';
 import { formatBytes, formatEta, formatSpeed, percent } from '../lib/format';
 import { chooseSaver, copyText, detectInApp, endTransferNotice, isAndroid, linkFragment, needsMemoryWarning, onLinkFragment, saveMode, transferNotice, userAgent, type InApp } from '../platform';
 import { parseFragment } from '../protocol/link';
 import { isValidPin } from '../protocol/pin';
+import { announce } from '../store/announce';
 import { Receiver, type FileState, type ReceiverProblem, type ReceiverView } from '../transfer/receiver';
 import { C } from '../theme';
 
@@ -24,6 +26,7 @@ export default function ReceiveScreen() {
       const parts = parseFragment(hash);
       if (!parts) {
         setBad(true);
+        announce(t('This link is incomplete'), true);
         return;
       }
       setBad(false);
@@ -47,7 +50,7 @@ export default function ReceiveScreen() {
         {inApp && <InAppBanner />}
         {bad ? (
           <Card>
-            <Text style={s.h2}>{t('This link is incomplete')}</Text>
+            <Heading view>{t('This link is incomplete')}</Heading>
             <Text style={s.muted}>{t('Ask the sender to copy the whole link again, or scan their QR code.')}</Text>
             <Button label={t('Send files instead')} kind="secondary" onPress={() => router.replace('/')} />
           </Card>
@@ -88,6 +91,41 @@ const PROBLEM: Record<ReceiverProblem, string> = {
 };
 
 const FILE_STATE: Record<FileState, string> = { pending: '', active: '…', done: '✓', failed: '✕' };
+const FILE_STATE_LABEL: Record<FileState, string> = { pending: '', active: 'Downloading', done: 'Done', failed: 'Failed' };
+
+/** What a screen reader hears as the download moves along; progress in steps of 25%. */
+function spoken(v: ReceiverView, pct: number): { text: string; urgent: boolean } {
+  const failed = v.fileStates.some((x) => x === 'failed');
+  if (v.phase === 'ended') return { text: `${t('Download ended')}. ${t(PROBLEM[v.problem ?? 'stopped'])}`, urgent: true };
+  if (v.phase === 'pin' && v.pinWrong) return { text: t('Wrong PIN. {n} tries left.', { n: v.pinTriesLeft ?? 0 }), urgent: true };
+  if (v.phase === 'done' && failed) return { text: t('Some files didn’t arrive intact.'), urgent: true };
+  if (v.phase === 'reconnecting') return { text: t('Connection dropped. Reconnecting and resuming…'), urgent: true };
+  if (v.problem) return { text: t(PROBLEM[v.problem]), urgent: true };
+  switch (v.phase) {
+    case 'connecting':
+      return { text: t('Connecting to the sender…'), urgent: false };
+    case 'waiting':
+      return { text: t('Waiting for the sender…'), urgent: false };
+    case 'pin':
+      return { text: t('Enter the PIN'), urgent: false };
+    case 'ready':
+      return { text: t('Ready to download from the sender'), urgent: false };
+    case 'downloading':
+      return { text: `${t('Downloading')} ${Math.floor(pct / 25) * 25}%`, urgent: false };
+    case 'done':
+      return { text: `${t('All files saved')}. ${t('Every file was checked and arrived intact.')}`, urgent: false };
+  }
+}
+
+/** ✓, … or ✕ after a file name, with words for screen readers. */
+function FileMark({ state }: { state: FileState }) {
+  const named = state === 'pending' ? null : { accessibilityRole: 'image' as const, accessibilityLabel: t(FILE_STATE_LABEL[state]) };
+  return (
+    <Text {...named} style={[s.body, { width: 18, color: state === 'failed' ? C.bad : C.good }]}>
+      {FILE_STATE[state]}
+    </Text>
+  );
+}
 
 function Receiving({ receiver }: { receiver: Receiver }) {
   const v: ReceiverView = useSyncExternalStore(receiver.subscribe, receiver.getSnapshot, receiver.getSnapshot);
@@ -96,6 +134,20 @@ function Receiving({ receiver }: { receiver: Receiver }) {
   const active = v.phase === 'downloading' || v.phase === 'reconnecting';
   const pct = percent(v.bytes, v.total);
   const eta = formatEta(v.total - v.bytes, v.speed);
+
+  // A reconnect shows the same view, so it doesn't count as a change.
+  useKeepFocus(v.phase === 'reconnecting' ? 'downloading' : v.phase);
+  const { text, urgent } = spoken(v, pct);
+  useEffect(() => announce(text, urgent), [text, urgent]);
+
+  // After a wrong PIN, go back to the field to try again.
+  const pinInput = useRef<TextInput>(null);
+  useEffect(() => {
+    if (v.pinWrong) pinInput.current?.focus();
+  }, [v.pinWrong, v.pinTriesLeft]);
+  const sendPin = () => {
+    if (isValidPin(pin)) void receiver.submitPin(pin);
+  };
 
   // Android: keep downloading with the screen off.
   useEffect(() => {
@@ -114,7 +166,7 @@ function Receiving({ receiver }: { receiver: Receiver }) {
   if (v.phase === 'ended') {
     return (
       <Card>
-        <Text style={s.h2}>{t('Download ended')}</Text>
+        <Heading view>{t('Download ended')}</Heading>
         <Text style={s.muted}>{t(PROBLEM[v.problem ?? 'stopped'])}</Text>
       </Card>
     );
@@ -123,7 +175,7 @@ function Receiving({ receiver }: { receiver: Receiver }) {
   if (v.phase === 'connecting' || v.phase === 'waiting') {
     return (
       <Card>
-        <Text style={s.h2}>{v.phase === 'waiting' ? t('Waiting for the sender…') : t('Connecting to the sender…')}</Text>
+        <Heading view>{v.phase === 'waiting' ? t('Waiting for the sender…') : t('Connecting to the sender…')}</Heading>
         <Text style={s.muted}>
           {v.phase === 'waiting' ? t('The sender’s page is offline. It continues when they come back.') : t('This usually takes a few seconds.')}
         </Text>
@@ -135,11 +187,11 @@ function Receiving({ receiver }: { receiver: Receiver }) {
   if (v.phase === 'pin') {
     return (
       <Card>
-        <Text style={s.h2}>{t('Enter the PIN')}</Text>
+        <Heading view>{t('Enter the PIN')}</Heading>
         <Text style={s.muted}>{t('The sender set a PIN for these files.')}</Text>
-        <TextInput style={s.input} value={pin} onChangeText={(x) => setPin(x.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" accessibilityLabel={t('PIN')} autoFocus />
+        <TextInput ref={pinInput} onSubmitEditing={sendPin} style={s.input} value={pin} onChangeText={(x) => setPin(x.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" accessibilityLabel={t('PIN')} autoFocus />
         {v.pinWrong && <Notice tone="bad">{t('Wrong PIN. {n} tries left.', { n: v.pinTriesLeft ?? 0 })}</Notice>}
-        <Button label={t('Continue')} disabled={!isValidPin(pin)} onPress={() => void receiver.submitPin(pin)} />
+        <Button label={t('Continue')} disabled={!isValidPin(pin)} onPress={sendPin} />
       </Card>
     );
   }
@@ -150,14 +202,16 @@ function Receiving({ receiver }: { receiver: Receiver }) {
   return (
     <>
       <Card>
-        <Text style={s.h2}>{v.phase === 'done' ? t('All files saved') : t('Ready to download from the sender')}</Text>
+        <Heading view>
+          {v.phase === 'done' ? (failed ? t('Download ended') : t('All files saved')) : downloading ? t('Downloading') : t('Ready to download from the sender')}
+        </Heading>
         {v.files.map((f) => (
           <View key={f.id} style={s.fileRow}>
             <Text style={[s.body, { flex: 1 }]} numberOfLines={1}>
               {f.name}
             </Text>
             <Text style={s.muted}>{formatBytes(f.size)}</Text>
-            <Text style={[s.body, { width: 18, color: v.fileStates[f.id] === 'failed' ? C.bad : C.good }]}>{FILE_STATE[v.fileStates[f.id] ?? 'pending']}</Text>
+            <FileMark state={v.fileStates[f.id] ?? 'pending'} />
           </View>
         ))}
         <Text style={s.muted}>{t(v.files.length === 1 ? '1 file · {size}' : '{n} files · {size}', { n: v.files.length, size: formatBytes(v.total) })}</Text>
@@ -182,7 +236,7 @@ function Receiving({ receiver }: { receiver: Receiver }) {
 
       {(downloading || v.phase === 'done') && (
         <Card>
-          <Progress value={percent(v.bytes, v.total)} />
+          <Progress label={t('Download progress')} value={percent(v.bytes, v.total)} />
           <Text style={s.muted}>
             {percent(v.bytes, v.total)}% · {formatBytes(v.bytes)} / {formatBytes(v.total)}
             {downloading ? ` · ${formatSpeed(v.speed)}` : ''}

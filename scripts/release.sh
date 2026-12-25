@@ -114,6 +114,8 @@ if [[ -z "${EXPO_PUBLIC_SIGNAL_URL:-}" ]]; then
   fi
 fi
 export EXPO_PUBLIC_SIGNAL_URL
+# Test-only switch (npm run e2e:build); a released site must be able to use STUN and TURN.
+unset EXPO_PUBLIC_ICE_HOST_ONLY
 echo "    signaling: $EXPO_PUBLIC_SIGNAL_URL"
 
 echo "==> building"

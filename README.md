@@ -70,6 +70,27 @@ npm test             # vitest
 npm run typecheck    # app; the Worker: npx tsc --noEmit -p worker
 ```
 
+### Browser tests
+
+```bash
+npx playwright install chromium   # once
+npm run e2e:build                 # the site in dist-e2e, for the local Worker
+npm run e2e
+```
+
+Playwright opens separate browsers for the sender and each receiver and sends
+generated files through the built site and the real Worker code under `wrangler
+dev`, comparing SHA-256 sums at the end. The tests cover several files, PINs,
+resuming, damaged data, several receivers, dead links, stopping, a phone-size
+screen, and axe scans of the screens in light and dark. Ports 8081 and 8787
+must be free.
+
+Everything stays on your machine: `e2e:build` sets `EXPO_PUBLIC_ICE_HOST_ONLY`,
+which turns STUN and TURN off (never set it for a real build), and a test fails
+if a page contacts any other host. Pull requests run them in
+`.github/workflows/browser-tests.yml`, which needs no secrets and doesn't gate
+deploys.
+
 ## Release
 
 Pushing to `main` deploys automatically (`.github/workflows/deploy.yml`): checks,

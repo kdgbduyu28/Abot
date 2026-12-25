@@ -5,6 +5,12 @@ import type { SignalStatus } from './types';
 
 export const SIGNAL_URL = (process.env.EXPO_PUBLIC_SIGNAL_URL ?? 'http://localhost:8787').replace(/\/$/, '');
 
+/**
+ * Browser tests build with EXPO_PUBLIC_ICE_HOST_ONLY=true so transfers stay on this
+ * machine: no STUN, no TURN. Unset everywhere else, which keeps the normal behaviour.
+ */
+const HOST_ONLY = process.env.EXPO_PUBLIC_ICE_HOST_ONLY === 'true';
+
 const PING_MS = 25_000;
 const MAX_BACKOFF_MS = 15_000;
 
@@ -75,6 +81,7 @@ export class SignalClient {
 
 /** ICE servers for a live room: TURN when the Worker hands it out, otherwise STUN only. */
 export async function fetchIceServers(roomId: string): Promise<RTCIceServer[]> {
+  if (HOST_ONLY) return [];
   try {
     const res = await fetch(`${SIGNAL_URL}/turn?room=${roomId}`);
     if (res.ok) {

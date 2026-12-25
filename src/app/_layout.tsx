@@ -1,10 +1,12 @@
 import '../platform/setup';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router, usePathname } from 'expo-router';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { Platform, Pressable, Text, useColorScheme, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { Announcer } from '../components/Announcer';
+import { useKeepFocus } from '../components/focus';
 import { setLang, t } from '../i18n';
 import { onSharedFiles, takeSharedFiles } from '../platform';
 import { useSettings } from '../store/settings';
@@ -44,6 +46,20 @@ export default function RootLayout() {
     if (Platform.OS === 'web' && hydrated) document.body.style.backgroundColor = C.bg;
   }, [scheme, hydrated]);
 
+  // Changing the theme or language rebuilds the tree below, including the button just pressed.
+  useKeepFocus(`${scheme}-${lang}`);
+
+  // expo-router leaves the page title alone, so it is set here.
+  const pathname = usePathname();
+  useEffect(() => {
+    if (Platform.OS === 'web') document.title = `Abot · ${pathname === '/r' ? t('Receive files') : t('Send files')}`;
+  }, [pathname, lang]);
+
+  // Screen readers pick their voice from the page language.
+  useEffect(() => {
+    if (Platform.OS === 'web') document.documentElement.lang = lang;
+  }, [lang]);
+
   const navTheme = { ...base, colors: { ...base.colors, primary: C.primary, background: C.bg, card: C.card, text: C.text, border: C.line } };
 
   // Theme/language changes re-render via the key; the sender's engine lives in a module, so it survives.
@@ -52,8 +68,12 @@ export default function RootLayout() {
       <ThemeProvider value={navTheme}>
         <View key={`${scheme}-${lang}`} style={{ flex: 1, backgroundColor: C.bg }}>
           <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }} />
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}>
+            <Stack.Screen name="index" />
+            <Stack.Screen name="r" />
+          </Stack>
         </View>
+        <Announcer />
       </ThemeProvider>
     </SafeAreaProvider>
   );
