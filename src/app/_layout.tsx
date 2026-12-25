@@ -1,5 +1,5 @@
 import '../platform/setup';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, router, usePathname } from 'expo-router';
 import type { ErrorBoundaryProps } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
@@ -49,6 +49,12 @@ export default function RootLayout() {
   // Changing the theme or language rebuilds the tree below, including the button just pressed.
   useKeepFocus(`${scheme}-${lang}`);
 
+  // expo-router leaves the page title alone, so it is set here.
+  const pathname = usePathname();
+  useEffect(() => {
+    if (Platform.OS === 'web') document.title = `Abot · ${pathname === '/r' ? t('Receive files') : t('Send files')}`;
+  }, [pathname, lang]);
+
   // Screen readers pick their voice from the page language.
   useEffect(() => {
     if (Platform.OS === 'web') document.documentElement.lang = lang;
@@ -63,9 +69,8 @@ export default function RootLayout() {
         <View key={`${scheme}-${lang}`} style={{ flex: 1, backgroundColor: C.bg }}>
           <StatusBar style={scheme === 'dark' ? 'light' : 'dark'} />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.bg } }}>
-            {/* No header is shown; on the web these are the page titles. */}
-            <Stack.Screen name="index" options={{ title: `Abot · ${t('Send files')}` }} />
-            <Stack.Screen name="r" options={{ title: `Abot · ${t('Receive files')}` }} />
+            <Stack.Screen name="index" />
+            <Stack.Screen name="r" />
           </Stack>
         </View>
         <Announcer />
